@@ -196,7 +196,7 @@
 
     const codes = Array.isArray(decision.reasonCodes) ? decision.reasonCodes : [];
     if (codes.length === 0) {
-      el.reasonCodesRow.innerHTML = `<span class="reason-pill reason-pass mono">ALL_5_RULES_PASSED</span>`;
+      el.reasonCodesRow.innerHTML = `<span class="reason-pill reason-pass mono">ALL_POLICY_RULES_PASSED</span>`;
     } else {
       const cls = verdict === "WARN" ? "reason-warn" : "reason-block";
       el.reasonCodesRow.innerHTML = codes

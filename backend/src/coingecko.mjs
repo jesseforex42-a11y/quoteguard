@@ -415,9 +415,30 @@ export class CoinGeckoClient {
       })),
     ]);
 
-    let pools = poolsRes.pools.filter((p) => p.baseMint === resolvedMint || !p.baseMint);
-    if (!pools.length && poolsRes.pools.length) {
-      pools = poolsRes.pools;
+    let pools = poolsRes.pools.filter((p) => p.baseMint === resolvedMint);
+    if (!pools.length) {
+      const quoteOriented = poolsRes.pools
+        .filter((p) => p.quoteMint === resolvedMint && Number(p.quoteTokenPriceUsd) > 0)
+        .map((p) => ({
+          ...p,
+          baseMint: resolvedMint,
+          baseSymbol: p.quoteSymbol || upper,
+          baseName:
+            (p.quoteSymbol || upper).toUpperCase() === "USDC"
+              ? "USD Coin"
+              : (p.quoteSymbol || upper),
+          quoteMint: p.baseMint,
+          quoteSymbol: p.baseSymbol,
+          poolPriceUsd: Number(p.quoteTokenPriceUsd),
+          quoteTokenPriceUsd: Number(p.poolPriceUsd),
+          orientedFromQuote: true,
+        }));
+      if (quoteOriented.length) {
+        pools = quoteOriented;
+      }
+    }
+    if (!pools.length) {
+      pools = poolsRes.pools.filter((p) => !p.baseMint);
     }
     if (!pools.length && watchlistMatchPool) {
       pools = [watchlistMatchPool];

@@ -291,3 +291,67 @@ test("Autonomous screenWatchlist classifies ALLOW, WARN, BLOCK pools and compute
   assert.ok(screened.summary.ruleTriggerCounts.POOL_TVL_BELOW_POLICY === 1);
   assert.ok(screened.summary.ruleTriggerCounts.ACTIVE_MINT_AUTHORITY === 1);
 });
+
+test("Scenario 11: Cross-source sanity check blocks when DEX pool price severely diverges from CoinGecko Spot", () => {
+  const res = evaluateSwapPolicy({
+    pool: makePool({ baseSymbol: "USDC", poolPriceUsd: 282.82 }),
+    mintAudit: makeMintAudit({ mintAuthorityOption: 0, mintAuthorityActive: false }),
+    cgTokenPriceUsd: 0.9998,
+    amountUsd: 500,
+    simulatedQuoteBpsOffset: 0,
+  });
+  assert.equal(res.verdict, "BLOCK");
+  assert.ok(res.reasonCodes.includes("POOL_VS_SPOT_DIVERGENCE"));
+});
+
+test("Scenario 12: Quote-side token resolution re-orients USDC pools to USDC (~$1) instead of base token", async () => {
+  const { CoinGeckoClient } = await import("../src/coingecko.mjs");
+  const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const client = new CoinGeckoClient({
+    fetchImpl: async (url) => {
+      if (url.includes("/tokens/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [
+              {
+                id: "solana_pool_xmr_usdc",
+                attributes: {
+                  address: "pool_xmr_usdc",
+                  name: "MONERO / USDC",
+                  base_token_price_usd: "282.82",
+                  quote_token_price_usd: "0.9999",
+                  reserve_in_usd: "5000000",
+                  volume_usd: { h24: "1200000" },
+                  transactions: { h24: { buys: 500, sells: 480 } },
+                },
+                relationships: {
+                  base_token: { data: { id: "solana_HmQttuFakeXmr" } },
+                  quote_token: { data: { id: `solana_${usdcMint}` } },
+                  dex: { data: { id: "orca" } },
+                },
+              },
+            ],
+            included: [
+              { id: "solana_HmQttuFakeXmr", attributes: { address: "HmQttuFakeXmr", symbol: "MONERO", name: "Monero" } },
+              { id: `solana_${usdcMint}`, attributes: { address: usdcMint, symbol: "USDC", name: "USD Coin" } },
+              { id: "orca", attributes: { name: "Orca" } },
+            ],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ [usdcMint]: { usd: 0.9998 } }),
+      };
+    },
+  });
+  const resolved = await client.resolveToken("USDC");
+  assert.equal(resolved.symbol, "USDC");
+  assert.equal(resolved.name, "USD Coin");
+  assert.equal(resolved.bestPool.baseMint, usdcMint);
+  assert.equal(resolved.bestPool.baseSymbol, "USDC");
+  assert.ok(Math.abs(resolved.bestPool.poolPriceUsd - 0.9999) < 0.001);
+});

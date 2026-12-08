@@ -138,6 +138,24 @@ export function evaluateSwapPolicy({
     detail: `Quote divergence ${fmtPct(quoteDivergencePct)} vs policy max ${fmtPct(effectivePolicy.maxQuoteDivergencePct)}`,
   });
 
+  // Cross-Source Sanity Check: On-Chain Pool Ref vs CoinGecko Simple Spot Price
+  if (hasSimplePrice) {
+    const poolVsSpotPct = (Math.abs(refPriceUsd - simplePriceNum) / simplePriceNum) * 100;
+    const crossSourceMax = Math.max(effectivePolicy.maxQuoteDivergencePct * 2, 10);
+    if (poolVsSpotPct > crossSourceMax) {
+      reasonCodes.push("POOL_VS_SPOT_DIVERGENCE");
+      hasBlock = true;
+      ruleEvaluations.push({
+        ruleId: "POOL_VS_SPOT_DIVERGENCE",
+        passed: false,
+        severity: "BLOCK",
+        observed: roundTo(poolVsSpotPct, 4),
+        threshold: crossSourceMax,
+        detail: `DEX pool price ($${roundTo(refPriceUsd, 6)}) diverges ${fmtPct(poolVsSpotPct)} from CoinGecko spot ($${roundTo(simplePriceNum, 6)})`,
+      });
+    }
+  }
+
   // Rule 2: Constant-Product AMM Slippage / Price Impact
   const rule2Fail = priceImpactPct > effectivePolicy.maxPriceImpactPct;
   if (rule2Fail) {
