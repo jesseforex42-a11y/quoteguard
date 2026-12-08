@@ -1,0 +1,19 @@
+{
+  "name": "quoteguard-mcp-backend",
+  "version": "1.0.0",
+  "description": "QuoteGuard by AlphaRail Studio — Autonomous Solana Swap Pre-Flight Guardrail Agent & MCP Server grounded in CoinGecko On-Chain & Solana Mainnet data.",
+  "type": "module",
+  "author": "AlphaRail Studio",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "quoteguard-mcp": "./backend/src/mcpCli.mjs"
+  },
+  "scripts": {
+    "start": "node backend/src/server.mjs",
+    "mcp": "node backend/src/mcpCli.mjs",
+    "test": "node --test backend/test/*.test.mjs"
+  }
+}

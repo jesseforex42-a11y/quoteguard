@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "quoteguard": {
+      "command": "node",
+      "args": [
+        "backend/src/mcpCli.mjs"
+      ],
+      "env": {
+        "COINGECKO_API_KEY": ""
+      }
+    }
+  }
+}
