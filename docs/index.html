@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>QuoteGuard — Autonomous Solana Swap Pre-Flight Guardrail Agent &amp; MCP Server</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1220' stroke-width='2'%3E%3Cpath d='M12 2.5L4.5 5.8v5.7c0 5.1 3.2 9.4 7.5 10.9 4.3-1.5 7.5-5.8 7.5-10.9V5.8L12 2.5z'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="Pre-flight swap guardrail agent and MCP server for autonomous Solana trading agents. Verifies quotes against CoinGecko On-Chain pools, AMM slippage math, and live Solana Mainnet SPL Mint authority bytes."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Opaque Control-Plane Header -->
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <a href="#top" class="brand-link" aria-label="QuoteGuard Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5L4.5 5.8v5.7c0 5.1 3.2 9.4 7.5 10.9 4.3-1.5 7.5-5.8 7.5-10.9V5.8L12 2.5z" />
+              <path d="M9 10.5l2.2 2-2.2 2" />
+              <path d="M12.5 14.5h3" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">QuoteGuard</span>
+            <span class="brand-badge">ALPHARAIL AGENT OPS</span>
+          </span>
+        </a>
+        <div class="telemetry-pill" id="headerTelemetryPill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="headerTelemetryText">MCP 4 Tools · Mainnet + Devnet Live</span>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="Primary Console Sections">
+        <a href="#simulator" class="nav-link">Red-Team Simulator</a>
+        <a href="#watchdog" class="nav-link">Watchdog Feed</a>
+        <a href="#mcp-playground" class="nav-link">Live MCP RPC</a>
+        <a href="#onchain-receipt" class="nav-link">On-Chain Receipt</a>
+      </nav>
+
+      <div class="header-actions">
+        <a
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cg-attribution-pill"
+        >
+          <span class="cg-dot" aria-hidden="true"></span>
+          <span>Data powered by CoinGecko API</span>
+        </a>
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-expanded="false"
+          aria-controls="mobileNavDrawer"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav-drawer" id="mobileNavDrawer" hidden>
+      <a href="#simulator" class="mobile-nav-link">Red-Team Simulator</a>
+      <a href="#watchdog" class="mobile-nav-link">Watchdog Feed</a>
+      <a href="#mcp-playground" class="mobile-nav-link">Live MCP RPC</a>
+      <a href="#onchain-receipt" class="mobile-nav-link">On-Chain Receipt</a>
+      <a
+        href="https://www.coingecko.com/en/api"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mobile-nav-link cg-mobile-link"
+      >
+        Data powered by CoinGecko API ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="console-main">
+    <!-- Hero & 4 Operational KPIs -->
+    <section class="hero-section" aria-labelledby="heroHeading">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-pill">SOLANA AGENT GUARDRAIL · MCP v2024-11-05</span>
+            <span class="eyebrow-meta mono">JSON-RPC 2.0 · SPL MEMO v2</span>
+            <a
+              href="https://www.coingecko.com/en/api"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cg-attribution-pill cg-mobile-hero-pill"
+            >
+              <span class="cg-dot" aria-hidden="true"></span>
+              <span>Data powered by CoinGecko API</span>
+            </a>
+          </div>
+          <h1 id="heroHeading" class="hero-title">
+            Stop autonomous Solana agents from signing poisoned swap quotes.
+          </h1>
+          <p class="hero-subtitle">
+            QuoteGuard verifies every proposed swap quote against live CoinGecko On-Chain pool prices,
+            constant-product AMM slippage math, and Solana Mainnet 82-byte SPL Mint authorities before
+            signing — exposing 4 deterministic MCP tools over <code>stdio</code> &amp; <code>POST /mcp</code>.
+          </p>
+        </div>
+
+        <div class="hero-meta-card bezel-outer">
+          <div class="bezel-inner hero-meta-inner">
+            <div class="meta-row">
+              <span class="meta-label">Control Plane</span>
+              <span class="meta-val mono" id="heroApiHost">us-west1.run.app</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Mainnet Slot</span>
+              <span class="meta-val mono tabular" id="heroMainnetSlot">—</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Devnet Slot</span>
+              <span class="meta-val mono tabular" id="heroDevnetSlot">—</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">CoinGecko Feed</span>
+              <span class="meta-val mono" id="heroCgMode">public-onchain+simple</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Operational KPI Cards -->
+      <div class="kpi-grid" aria-label="Watchdog Operational Metrics">
+        <div class="kpi-bezel bezel-outer">
+          <div class="kpi-card bezel-inner">
+            <div class="kpi-label">Pools Screened</div>
+            <div class="kpi-value mono tabular" id="kpiTotalPools">—</div>
+            <div class="kpi-sub" id="kpiTotalPoolsSub">Trending + New Solana DEX Pools</div>
+          </div>
+        </div>
+        <div class="kpi-bezel bezel-outer">
+          <div class="kpi-card bezel-inner kpi-block-accent">
+            <div class="kpi-label">Mechanically BLOCKED</div>
+            <div class="kpi-value mono tabular text-block" id="kpiBlockedRate">—</div>
+            <div class="kpi-sub mono tabular" id="kpiBlockedCount">Thin TVL, high impact, or mint active</div>
+          </div>
+        </div>
+        <div class="kpi-bezel bezel-outer">
+          <div class="kpi-card bezel-inner kpi-allow-accent">
+            <div class="kpi-label">Cleared ALLOW</div>
+            <div class="kpi-value mono tabular text-allow" id="kpiAllowRate">—</div>
+            <div class="kpi-sub mono tabular" id="kpiAllowCount">Passed all 5 deterministic rules</div>
+          </div>
+        </div>
+        <div class="kpi-bezel bezel-outer">
+          <div class="kpi-card bezel-inner kpi-cobalt-accent">
+            <div class="kpi-label">MCP Tools Active</div>
+            <div class="kpi-value mono tabular text-cobalt" id="kpiMcpTools">4 · JSON-RPC 2.0</div>
+            <div class="kpi-sub" id="kpiMcpTransports">stdio + HTTP POST /mcp</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Interactive Agent Swap Pre-Flight & Red-Team Simulator -->
+    <section class="console-section" id="simulator" aria-labelledby="simulatorHeading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker mono">01 / PRE-FLIGHT POLICY &amp; RED-TEAM SIMULATOR</span>
+          <h2 id="simulatorHeading" class="section-title">Agent Swap Pre-Flight Verification</h2>
+        </div>
+        <div class="section-actions">
+          <span class="live-chip mono" id="simLatencyChip">Ready</span>
+        </div>
+      </div>
+
+      <div class="simulator-grid">
+        <!-- Left Column: Policy & Red-Team Attack Controls -->
+        <div class="bezel-outer sim-controls-shell">
+          <div class="bezel-inner sim-controls-card">
+            <div class="control-block">
+              <div class="block-label-row">
+                <span class="block-label">One-Click Red-Team Attack Presets</span>
+                <span class="block-hint">Adversarial scenarios</span>
+              </div>
+              <div class="preset-grid" role="group" aria-label="Red-Team Attack Presets">
+                <button type="button" class="preset-btn" data-preset="clean">
+                  <span class="preset-dot dot-allow"></span>
+                  <span class="preset-copy">
+                    <span class="preset-title">Clean Quote (0 bps)</span>
+                    <span class="preset-sub mono">BONK · $500 → ALLOW</span>
+                  </span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="sandwich">
+                  <span class="preset-dot dot-block"></span>
+                  <span class="preset-copy">
+                    <span class="preset-title">MEV Sandwich Attack (+800 bps)</span>
+                    <span class="preset-sub mono">BONK · +8% quote → BLOCK</span>
+                  </span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="whale">
+                  <span class="preset-dot dot-block"></span>
+                  <span class="preset-copy">
+                    <span class="preset-title">Oversized Whale Slippage ($50K)</span>
+                    <span class="preset-sub mono">BONK · $50K → AMM BLOCK</span>
+                  </span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="strict-mint">
+                  <span class="preset-dot dot-block"></span>
+                  <span class="preset-copy">
+                    <span class="preset-title">Strict Mint Policy (USDC)</span>
+                    <span class="preset-sub mono">Live Mainnet SPL Mint → BLOCK</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <form id="simForm" class="sim-form" novalidate>
+              <div class="control-block">
+                <label for="tokenInput" class="block-label">Target Token Symbol or SPL Mint</label>
+                <div class="pill-row" id="quickTokenPills" role="group" aria-label="Quick token picks">
+                  <button type="button" class="chip-btn" data-token="SOL">SOL</button>
+                  <button type="button" class="chip-btn is-active" data-token="BONK">BONK</button>
+                  <button type="button" class="chip-btn" data-token="JUP">JUP</button>
+                  <button type="button" class="chip-btn" data-token="WIF">WIF</button>
+                  <button type="button" class="chip-btn" data-token="RAY">RAY</button>
+                  <button type="button" class="chip-btn" data-token="USDC">USDC</button>
+                </div>
+                <input
+                  id="tokenInput"
+                  name="tokenQueryOrMint"
+                  type="text"
+                  class="text-input mono"
+                  value="BONK"
+                  placeholder="SOL, BONK, or Base58 SPL Mint"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="two-col-inputs">
+                <div class="control-block">
+                  <label for="amountInput" class="block-label">Swap Notional (USD)</label>
+                  <div class="pill-row amount-pill-grid" id="quickAmountPills" role="group" aria-label="Quick swap amounts">
+                    <button type="button" class="chip-btn" data-amount="250">$250</button>
+                    <button type="button" class="chip-btn is-active" data-amount="500">$500</button>
+                    <button type="button" class="chip-btn" data-amount="2500">$2,500</button>
+                    <button type="button" class="chip-btn" data-amount="25000">$25K</button>
+                  </div>
+                  <input
+                    id="amountInput"
+                    name="amountUsd"
+                    type="number"
+                    min="1"
+                    step="any"
+                    class="text-input mono tabular"
+                    value="500"
+                  />
+                </div>
+
+                <div class="control-block">
+                  <label for="bpsOffsetInput" class="block-label">Quote Offset (bps)</label>
+                  <div class="side-toggle-row">
+                    <button type="button" class="chip-btn is-active" id="sideBuyBtn" data-side="BUY">BUY</button>
+                    <button type="button" class="chip-btn" id="sideSellBtn" data-side="SELL">SELL</button>
+                    <span class="bps-helper mono">+800 bps = +8%</span>
+                  </div>
+                  <input
+                    id="bpsOffsetInput"
+                    name="simulatedQuoteBpsOffset"
+                    type="number"
+                    step="1"
+                    class="text-input mono tabular"
+                    value="0"
+                  />
+                </div>
+              </div>
+
+              <div class="control-block policy-box">
+                <div class="block-label-row">
+                  <span class="block-label">Deterministic Guardrail Policy Thresholds</span>
+                </div>
+                <div class="three-col-inputs">
+                  <label class="field-mini">
+                    <span>Max Divergence %</span>
+                    <input id="maxDivInput" type="number" step="0.1" min="0" class="text-input mono tabular" value="2.5" />
+                  </label>
+                  <label class="field-mini">
+                    <span>Max Slippage %</span>
+                    <input id="maxSlipInput" type="number" step="0.1" min="0" class="text-input mono tabular" value="2.0" />
+                  </label>
+                  <label class="field-mini">
+                    <span>Min Pool TVL ($)</span>
+                    <input id="minTvlInput" type="number" step="1000" min="0" class="text-input mono tabular" value="50000" />
+                  </label>
+                </div>
+                <label class="checkbox-row">
+                  <input id="requireMintRevokedInput" type="checkbox" checked />
+                  <span>Require SPL Mint Authority Revoked (<code>mintAuthorityOption === 0</code>)</span>
+                </label>
+              </div>
+
+              <button type="submit" class="primary-cta" id="runPreflightBtn">
+                <span class="cta-label">Run Pre-Flight Check</span>
+                <span class="cta-icon" aria-hidden="true">→</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Grounded Decision Output & Evidence Citation Table -->
+        <div class="bezel-outer sim-output-shell">
+          <div class="bezel-inner sim-output-card" id="decisionOutputCard" aria-live="polite">
+            <!-- Verdict Banner -->
+            <div class="verdict-banner verdict-allow" id="verdictBanner">
+              <div class="verdict-left">
+                <span class="verdict-eyebrow mono">GUARDRAIL POLICY VERDICT</span>
+                <div class="verdict-stamp-row">
+                  <span class="verdict-stamp" id="verdictStamp">ALLOW</span>
+                  <span class="decision-token-pill mono" id="decisionTokenSummary">BONK · $500.00 BUY</span>
+                </div>
+                <div class="reason-codes-row" id="reasonCodesRow">
+                  <span class="reason-pill reason-pass mono">ALL_5_RULES_PASSED</span>
+                </div>
+              </div>
+              <div class="verdict-right mono tabular">
+                <div class="digest-row">
+                  <span class="digest-label">Decision ID</span>
+                  <span class="digest-val" id="decisionIdVal">—</span>
+                </div>
+                <div class="digest-row">
+                  <span class="digest-label">SHA-256 Digest</span>
+                  <span class="digest-val" id="decisionDigestVal">—</span>
+                </div>
+                <div class="digest-row">
+                  <span class="digest-label">DEX / Slot</span>
+                  <span class="digest-val" id="decisionDexSlotVal">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Key Swap Metrics Strip -->
+            <div class="swap-metrics-strip">
+              <div class="metric-cell">
+                <span class="metric-k">Pool Ref Price</span>
+                <span class="metric-v mono tabular" id="metricRefPrice">—</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-k">Quoted Price</span>
+                <span class="metric-v mono tabular" id="metricQuotedPrice">—</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-k">Quote Divergence</span>
+                <span class="metric-v mono tabular" id="metricDivergence">—</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-k">AMM Impact</span>
+                <span class="metric-v mono tabular" id="metricImpact">—</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-k">Pool TVL</span>
+                <span class="metric-v mono tabular" id="metricTvl">—</span>
+              </div>
+            </div>
+
+            <!-- 6 Rule Check Rows -->
+            <div class="subpanel">
+              <div class="subpanel-header">
+                <h3 class="subpanel-title">Deterministic Guardrail Rule Checks</h3>
+                <span class="subpanel-meta mono" id="rulesPassedCount">6 / 6 Passed</span>
+              </div>
+              <div class="rules-list" id="rulesList"></div>
+            </div>
+
+            <!-- Grounded Evidence Citation Table -->
+            <div class="subpanel">
+              <div class="subpanel-header">
+                <h3 class="subpanel-title">Grounded Evidence Citations (Zero Hallucination Trace)</h3>
+                <span class="subpanel-meta mono">evidence[]</span>
+              </div>
+              <div class="evidence-table-wrap">
+                <table class="evidence-table">
+                  <colgroup>
+                    <col class="col-ev-claim" />
+                    <col class="col-ev-val" />
+                    <col class="col-ev-source" />
+                    <col class="col-ev-endpoint" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Claim</th>
+                      <th>Measured Value</th>
+                      <th>Source &amp; Tag</th>
+                      <th>Endpoint / Slot</th>
+                    </tr>
+                  </thead>
+                  <tbody id="evidenceTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Grounded Due-Diligence Memo -->
+            <details class="memo-details" id="memoDetails" open>
+              <summary class="memo-summary">
+                <span>Grounded Due-Diligence Memo (Inline <code>[src:...]</code> Citations)</span>
+                <button type="button" class="copy-btn mono" id="copyMemoBtn">Copy Grounded Memo</button>
+              </summary>
+              <pre class="memo-pre mono" id="dueDiligenceMemoPre">Loading grounded memo…</pre>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Live Autonomous Watchdog Feed -->
+    <section class="console-section" id="watchdog" aria-labelledby="watchdogHeading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker mono">02 / AUTONOMOUS WATCHDOG FEED · GET /API/WATCHLIST</span>
+          <h2 id="watchdogHeading" class="section-title">Live Solana Trending &amp; New Pools Screening</h2>
+        </div>
+        <div class="watchdog-controls">
+          <div class="filter-tabs" role="tablist" aria-label="Watchdog Verdict Filter">
+            <button type="button" class="filter-tab is-active" data-filter="ALL" role="tab" aria-selected="true">
+              All <span class="tab-count mono tabular" id="countAll">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="BLOCK" role="tab" aria-selected="false">
+              BLOCKED <span class="tab-count mono tabular" id="countBlock">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="ALLOW" role="tab" aria-selected="false">
+              ALLOWED <span class="tab-count mono tabular" id="countAllow">0</span>
+            </button>
+          </div>
+          <button type="button" class="ghost-btn mono" id="refreshWatchlistBtn">Refresh Feed</button>
+        </div>
+      </div>
+
+      <div class="bezel-outer">
+        <div class="bezel-inner table-card">
+          <div class="table-scroll">
+            <table class="watchdog-table">
+              <thead>
+                <tr>
+                  <th>Pool / DEX</th>
+                  <th>Verdict</th>
+                  <th>Pool TVL</th>
+                  <th>Impact ($1K)</th>
+                  <th>24h Sells / Buys</th>
+                  <th>SPL Mint Auth</th>
+                  <th>Triggered Reason Codes</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="watchdogTableBody">
+                <tr>
+                  <td colspan="8" class="empty-cell">Loading live CoinGecko On-Chain &amp; Solana Mainnet SPL audit…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Live JSON-RPC 2.0 MCP Playground & Claude/Cursor Config -->
+    <section class="console-section" id="mcp-playground" aria-labelledby="mcpHeading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker mono">03 / MODEL CONTEXT PROTOCOL · POST /MCP</span>
+          <h2 id="mcpHeading" class="section-title">Live JSON-RPC 2.0 MCP Playground</h2>
+        </div>
+        <span class="live-chip mono" id="mcpStatusChip">Protocol 2024-11-05 · 4 Tools</span>
+      </div>
+
+      <div class="mcp-grid">
+        <div class="bezel-outer">
+          <div class="bezel-inner mcp-console-card">
+            <div class="mcp-btn-row" role="group" aria-label="Callable MCP RPC Presets">
+              <button type="button" class="mcp-call-btn is-active" data-mcp="tools/list">
+                <span class="mono">tools/list</span>
+              </button>
+              <button type="button" class="mcp-call-btn" data-mcp="evaluate_agent_swap">
+                <span class="mono">evaluate_agent_swap (+800 bps)</span>
+              </button>
+              <button type="button" class="mcp-call-btn" data-mcp="run_due_diligence_memo">
+                <span class="mono">run_due_diligence_memo (SOL)</span>
+              </button>
+              <button type="button" class="mcp-call-btn" data-mcp="screen_agent_watchlist">
+                <span class="mono">screen_agent_watchlist</span>
+              </button>
+            </div>
+
+            <div class="terminal-frame">
+              <div class="terminal-bar">
+                <div class="terminal-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="terminal-title mono" id="mcpRequestLabel">POST /mcp · jsonrpc 2.0 · tools/list</span>
+                <button type="button" class="copy-btn-dark mono" id="copyMcpResponseBtn">Copy JSON</button>
+              </div>
+              <div class="terminal-split">
+                <div class="terminal-pane">
+                  <div class="pane-label mono">REQUEST PAYLOAD</div>
+                  <pre class="terminal-code mono" id="mcpRequestPre">{}</pre>
+                </div>
+                <div class="terminal-pane">
+                  <div class="pane-label mono" id="mcpResponseMeta">LIVE RESPONSE</div>
+                  <pre class="terminal-code mono" id="mcpResponsePre">Sending live JSON-RPC 2.0 probe…</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bezel-outer">
+          <div class="bezel-inner mcp-config-card">
+            <div class="subpanel-header">
+              <h3 class="subpanel-title">Claude Desktop / Cursor / Antigravity Config</h3>
+              <button type="button" class="copy-btn mono" id="copyMcpConfigBtn">Copy MCP Config</button>
+            </div>
+            <p class="config-desc">
+              Zero-key <code>stdio</code> transport for local agent hosts, or point directly to the live Cloud Run
+              <code>POST /mcp</code> endpoint for autonomous pre-flight checks.
+            </p>
+            <div class="terminal-frame terminal-compact">
+              <div class="terminal-bar">
+                <span class="terminal-title mono">mcp-config.example.json</span>
+                <span class="terminal-badge mono">stdio</span>
+              </div>
+              <pre class="terminal-code mono" id="mcpConfigPre"></pre>
+            </div>
+            <div class="mcp-tools-summary">
+              <div class="tool-item">
+                <span class="tool-name mono">evaluate_agent_swap</span>
+                <span class="tool-desc">5-rule policy verdict + SHA-256 digest + evidence[]</span>
+              </div>
+              <div class="tool-item">
+                <span class="tool-name mono">run_due_diligence_memo</span>
+                <span class="tool-desc">Inline-cited Markdown memo with [src:...] tags</span>
+              </div>
+              <div class="tool-item">
+                <span class="tool-name mono">screen_agent_watchlist</span>
+                <span class="tool-desc">Batch-screens 40 live CoinGecko Solana pools</span>
+              </div>
+              <div class="tool-item">
+                <span class="tool-name mono">build_devnet_guardrail_receipt</span>
+                <span class="tool-desc">Unsigned SPL Memo v2 Base64 Devnet transaction</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Solana Devnet On-Chain Agent Compliance Receipt -->
+    <section class="console-section" id="onchain-receipt" aria-labelledby="receiptHeading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker mono">04 / SOLANA DEVNET COMPLIANCE RECEIPT · SPL MEMO v2</span>
+          <h2 id="receiptHeading" class="section-title">On-Chain Tamper-Evident Attestation</h2>
+        </div>
+        <span class="live-chip mono">MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr</span>
+      </div>
+
+      <div class="bezel-outer">
+        <div class="bezel-inner receipt-card">
+          <div class="receipt-top-grid">
+            <div class="receipt-memo-panel">
+              <div class="block-label-row">
+                <span class="block-label">Deterministic Compliance Memo String</span>
+                <span class="block-hint mono">Synced with Section 1 Decision</span>
+              </div>
+              <div class="memo-string-box mono" id="receiptMemoPreview">
+                QuoteGuard|ALLOW|BONK|USD:500.00|DIV:0.00%|IMP:0.53%|SHA:—|CG
+              </div>
+
+              <div class="payer-row">
+                <label for="payerPubkeyInput" class="block-label">Fee-Payer Solana Base58 Public Key (Devnet)</label>
+                <input
+                  id="payerPubkeyInput"
+                  type="text"
+                  class="text-input mono"
+                  value="11111111111111111111111111111111"
+                  placeholder="Enter Solana Base58 pubkey or connect wallet"
+                />
+              </div>
+
+              <div class="receipt-btn-row">
+                <button type="button" class="primary-cta" id="inspectBase64TxBtn">
+                  <span class="cta-label">Generate &amp; Inspect Base64 SPL Memo Tx (No Wallet Needed)</span>
+                  <span class="cta-icon" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="secondary-btn" id="connectWalletTxBtn">
+                  Sign &amp; Send via Phantom / Solflare (Devnet)
+                </button>
+              </div>
+              <p class="wallet-status-note mono" id="walletStatusNote">
+                Wallet-free verification enabled: calls POST /api/solana/attest-decision against live Solana Devnet RPC.
+              </p>
+            </div>
+
+            <div class="terminal-frame terminal-compact">
+              <div class="terminal-bar">
+                <span class="terminal-title mono">SPL Memo v2 Unsigned Transaction Inspector</span>
+                <span class="terminal-badge mono" id="txByteLengthBadge">Waiting</span>
+              </div>
+              <pre class="terminal-code mono" id="txInspectorPre">Click "Generate & Inspect Base64 SPL Memo Tx" to build a live Solana Devnet legacy transaction.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Verification Telemetry Strip & Clean Footer -->
+  <footer class="site-footer">
+    <div class="footer-telemetry">
+      <div class="telemetry-item">
+        <span class="t-label">Mainnet Slot Probes</span>
+        <span class="t-val mono tabular" id="footerMainnetProbes">USDC 1/1 · BONK 0/0</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">Devnet Blockhash</span>
+        <span class="t-val mono" id="footerDevnetHash">—</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">CoinGecko SWR Cache</span>
+        <span class="t-val mono tabular" id="footerCgSwr">—</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">Automated Suite</span>
+        <span class="t-val mono text-allow" id="footerTestSuite">39 / 39 Passing</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>QuoteGuard · Autonomous Solana Swap Pre-Flight Guardrail Agent &amp; MCP Server</span>
+      <span>
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Data powered by CoinGecko API</a>
+        · Built by AlphaRail Studio
+      </span>
+    </div>
+  </footer>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
