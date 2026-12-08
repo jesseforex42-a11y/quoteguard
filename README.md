@@ -17,7 +17,7 @@
 | **Live Autonomous Watchdog Feed (`40` Solana Pools)** | https://quoteguard-api-814530091538.us-west1.run.app/api/watchlist?amountUsd=1000 |
 | **Live Grounded Due-Diligence Memo (`SOL`)** | https://quoteguard-api-814530091538.us-west1.run.app/api/memo/SOL |
 | **Live JSON-RPC 2.0 MCP Endpoint (`4` Tools)** | `POST https://quoteguard-api-814530091538.us-west1.run.app/mcp` (`protocolVersion: "2024-11-05"`) |
-| **1080p Narrated Live Walkthrough Video** | [`docs/quoteguard_demo_1080p.mp4`](docs/quoteguard_demo_1080p.mp4) ([Direct Pages Stream](https://jesseforex42-a11y.github.io/quoteguard/quoteguard_demo_1080p.mp4)) |
+| **1080p Narrated Live Walkthrough Video** | **YouTube HD:** https://youtu.be/QK0TLbwl0_g · [`docs/quoteguard_demo_1080p.mp4`](docs/quoteguard_demo_1080p.mp4) ([Direct Pages Stream](https://jesseforex42-a11y.github.io/quoteguard/quoteguard_demo_1080p.mp4)) |
 | **Automated Adversarial & MCP Test Suite (`node --test`)** | **39 / 39 PASS** (`10` adversarial swap attacks, `stdio` + HTTP MCP roundtrips, live Mainnet USDC/BONK SPL decode, live Devnet SPL Memo v2) |
 
 ---
